@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Balance Sheet</title>
+<meta name="description" content="개인 재무를 재무제표처럼: Balance Sheet · P&L · Cash Flow · 예산 대시보드 (샘플 데이터)">
+<style>
+:root{--bg:#f7f7f5;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#e4e4e0;--acc:#2f5bea;--pos:#1a8754;--neg:#c9372c;--warn:#b7791f;
+--c1:#2f5bea;--c2:#1a8754;--c3:#b7791f;--c4:#8e44ad;--c5:#c9372c}
+@media (prefers-color-scheme:dark){:root{--bg:#141416;--card:#1d1d20;--ink:#ececee;--mute:#9a9aa1;--line:#2e2e33;--acc:#6f8dff;--pos:#3fbf7f;--neg:#ff6b5e;--warn:#e0a84a;--c1:#6f8dff;--c2:#3fbf7f;--c3:#e0a84a;--c4:#b77fd6;--c5:#ff6b5e}}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{padding:28px 20px 8px;max-width:1080px;margin:auto}
+h1{margin:0;font-size:24px;letter-spacing:-.02em}
+.sub{color:var(--mute);font-size:14px;margin-top:4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);color:var(--mute)}
+.pill.sample{border-color:var(--warn);color:var(--warn)}
+.pill.mine{border-color:var(--pos);color:var(--pos)}
+button,select{font:inherit;font-size:13px;padding:6px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+nav{max-width:1080px;margin:16px auto 0;padding:0 20px;display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line)}
+nav a{padding:10px 14px;color:var(--mute);text-decoration:none;font-size:14px;border-bottom:2px solid transparent;white-space:nowrap;cursor:pointer}
+nav a.on{color:var(--ink);border-color:var(--acc);font-weight:600}
+main{max-width:1080px;margin:auto;padding:20px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:14px;color:var(--mute);font-weight:600}
+.kpi .v{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:13px;margin-top:2px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mute{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:600;font-size:12.5px}
+tr.sum td{font-weight:700;border-top:2px solid var(--ink)}
+tr.grp td{font-weight:600;background:color-mix(in srgb,var(--line) 35%,transparent)}
+.scroll{overflow-x:auto}
+.sec{margin-top:14px}
+.two{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+@media (max-width:760px){.two{grid-template-columns:1fr}}
+.meter{height:8px;border-radius:4px;background:var(--line);overflow:hidden;min-width:80px}
+.meter i{display:block;height:100%;background:var(--acc)}
+.meter i.over{background:var(--neg)}
+svg text{fill:var(--mute);font-size:11px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;background:var(--k);vertical-align:-1px}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:min(760px,94vw);padding:18px}
+dialog::backdrop{background:#0006}
+textarea{width:100%;height:52vh;font:12px ui-monospace,Menlo,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px}
+.note{font-size:12.5px;color:var(--mute)}
+footer{max-width:1080px;margin:10px auto 40px;padding:0 20px;font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+  <h1>My Balance Sheet</h1>
+  <div class="sub">개인 재무를 기업 재무제표처럼: Balance Sheet · P&amp;L · Cash Flow · 예산 · 단위 만원</div>
+  <div class="bar">
+    <span id="mode" class="pill sample">샘플 데이터</span>
+    <label class="note">기준 월 <select id="month"></select></label>
+    <button id="edit">내 데이터 편집</button>
+    <button id="useSample">샘플로 보기</button>
+    <button id="export">JSON 내보내기</button>
+    <label><button type="button" onclick="document.getElementById('imp').click()">JSON 불러오기</button><input id="imp" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+<nav id="tabs">
+  <a data-t="dash" class="on">대시보드</a><a data-t="bs">Balance Sheet</a><a data-t="pl">P&amp;L</a><a data-t="bud">예산 vs 실적</a><a data-t="cf">Cash Flow</a>
+</nav>
+<main id="view"></main>
+<footer>
+  내 데이터는 이 브라우저의 localStorage에만 저장되고 어디에도 전송되지 않습니다. 화면에 기본으로 보이는 숫자는 모두 가상의 샘플입니다.
+</footer>
+
+<dialog id="dlg">
+  <h3 style="margin-top:0">내 데이터 편집 (JSON, 단위 만원)</h3>
+  <p class="note">months 순서대로 배열 값을 넣으세요. expenses의 카테고리는 fixed 목록에 있으면 고정지출, 나머지는 변동지출로 집계됩니다. 저장하면 이 브라우저에만 보관됩니다.</p>
+  <textarea id="json" spellcheck="false"></textarea>
+  <p id="err" class="neg note"></p>
+  <div style="display:flex;gap:8px;justify-content:flex-end">
+    <button id="reset">샘플로 채우기</button><button id="cancel">취소</button><button id="save" class="primary">저장</button>
+  </div>
+</dialog>
+
+<script>
+const SAMPLE = {
+  "note": "가상의 샘플 데이터 (대학생 + 임관 전 시나리오). 단위: 만원",
+  "months": ["2026-07","2026-08","2026-09","2026-10","2026-11","2026-12"],
+  "income": {
+    "용돈":   [50,50,50,50,50,50],
+    "알바":   [62,70,45,48,52,58],
+    "장학금": [0,0,120,0,0,0]
+  },
+  "fixed": ["주거/통신","구독"],
+  "expenses": {
+    "식비":         [28,31,26,27,29,30],
+    "카페/간식":    [6.5,7.2,5.8,6.1,7.4,8.0],
+    "교통":         [5.5,5.0,6.2,6.0,5.8,6.1],
+    "주거/통신":    [8.5,8.5,8.5,8.5,8.5,8.5],
+    "구독":         [2.4,2.4,3.1,3.1,3.1,3.1],
+    "교육/자기계발":[3,0,42,2,5,3],
+    "경조사/선물":  [0,5,2,0,3,8],
+    "쇼핑":         [9,12,6,4,7,14],
+    "여가":         [6,10,4,5,6,9],
+    "기타":         [1.5,2,1,1.2,0.8,2]
+  },
+  "transfers": {
+    "저축(청년도약계좌 등)": [30,30,30,30,30,30],
+    "투자(증권계좌)":        [0,0,20,10,10,10]
+  },
+  "budget": {
+    "식비":30,"카페/간식":6,"교통":6,"주거/통신":9,"구독":3,
+    "교육/자기계발":5,"경조사/선물":3,"쇼핑":8,"여가":7,"기타":2
+  },
+  "balance": {
+    "groups": {
+      "현금성 자산": {"입출금 통장":[50,57,67,62,48,45], "비상금 파킹통장":[50,50,100,100,100,80]},
+      "저축성 자산": {"청년도약계좌":[240,270,300,330,360,390]},
+      "투자자산":   {"국내/해외 ETF":[0,0,20,31,40,52]},
+      "부채":       {"카드 미결제액":[12,15,10,9,11,16]}
+    }
+  }
+};
+const KEY="mbs.data.v1";
+let mine = null; try{ mine = JSON.parse(localStorage.getItem(KEY)); }catch(e){}
+let useMine = !!mine;
+let D = useMine ? mine : SAMPLE;
+let tab = "dash", mi = D.months.length-1;
+
+const $=s=>document.querySelector(s);
+const sum=a=>a.reduce((x,y)=>x+(+y||0),0);
+const f=v=>(Math.round(v*10)/10).toLocaleString("ko-KR",{minimumFractionDigits:1,maximumFractionDigits:1});
+const sgn=v=>(v>0?"+":"")+f(v);
+const cls=v=>v>0?"pos":v<0?"neg":"mute";
+const at=(o,i)=>Object.fromEntries(Object.entries(o).map(([k,a])=>[k,+a[i]||0]));
+
+function calc(i){
+  const inc=sum(Object.values(at(D.income,i)));
+  const ex=at(D.expenses,i);
+  const fixed=sum(Object.entries(ex).filter(([k])=>D.fixed.includes(k)).map(e=>e[1]));
+  const vari=sum(Object.entries(ex).filter(([k])=>!D.fixed.includes(k)).map(e=>e[1]));
+  const surplus=inc-fixed-vari;
+  const tr=at(D.transfers,i); const trs=sum(Object.values(tr));
+  const g={}; for(const [gn,items] of Object.entries(D.balance.groups)) g[gn]=sum(Object.values(at(items,i)));
+  const assets=Object.entries(g).filter(([k])=>k!=="부채").reduce((s,[,v])=>s+v,0);
+  const debt=g["부채"]||0;
+  return {inc,ex,fixed,vari,surplus,tr,trs,g,assets,debt,nw:assets-debt,sr:inc?(trs/inc):0};
+}
+
+function bars(series,labels,colors,h=180){
+  const W=640, pad=30, n=labels.length, bw=(W-pad*2)/n;
+  const max=Math.max(1,...series.flatMap(s=>s.map(Math.abs)));
+  let out=`<svg viewBox="0 0 ${W} ${h+24}" width="100%" role="img">`;
+  out+=`<line x1="${pad}" x2="${W-pad}" y1="${h}" y2="${h}" stroke="var(--line)"/>`;
+  labels.forEach((l,j)=>{
+    const gw=bw*0.7/series.length;
+    series.forEach((s,k)=>{const v=Math.max(0,s[j]); const bh=v/max*(h-14);
+      out+=`<rect x="${pad+j*bw+bw*0.15+k*gw}" y="${h-bh}" width="${gw-2}" height="${bh}" rx="2" fill="${colors[k]}"><title>${l}: ${f(s[j])}만원</title></rect>`;});
+    out+=`<text x="${pad+j*bw+bw/2}" y="${h+16}" text-anchor="middle">${l.slice(2)}</text>`;
+  });
+  return out+"</svg>";
+}
+function line(vals,labels,color,h=160){
+  const W=640,pad=30,n=labels.length;
+  const mn=Math.min(...vals),mx=Math.max(...vals),r=(mx-mn)||1;
+  const x=j=>pad+j*(W-pad*2)/Math.max(1,n-1), y=v=>h-10-(v-mn)/r*(h-30);
+  let p=vals.map((v,j)=>`${j?"L":"M"}${x(j)},${y(v)}`).join("");
+  let out=`<svg viewBox="0 0 ${W} ${h+24}" width="100%" role="img"><path d="${p}" fill="none" stroke="${color}" stroke-width="2.5"/>`;
+  vals.forEach((v,j)=>out+=`<circle cx="${x(j)}" cy="${y(v)}" r="3.5" fill="${color}"><title>${labels[j]}: ${f(v)}만원</title></circle><text x="${x(j)}" y="${h+16}" text-anchor="middle">${labels[j].slice(2)}</text><text x="${x(j)}" y="${y(v)-8}" text-anchor="middle">${f(v)}</text>`);
+  return out+"</svg>";
+}
+const leg=(names,colors)=>`<div class="legend">${names.map((n,k)=>`<span style="--k:${colors[k]}">${n}</span>`).join("")}</div>`;
+
+const V={
+dash(){
+  const c=calc(mi), p=mi>0?calc(mi-1):null, M=D.months;
+  const k=(t,v,d)=>`<div class="card kpi"><h3>${t}</h3><div class="v">${v}</div><div class="d">${d}</div></div>`;
+  const dd=(a,b)=>p?`<span class="${cls(a-b)}">${sgn(a-b)}</span> <span class="mute">전월 대비</span>`:'<span class="mute">—</span>';
+  const all=M.map((_,i)=>calc(i));
+  const top=Object.entries(c.ex).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  return `<div class="grid">
+    ${k("순자산",f(c.nw),dd(c.nw,p&&p.nw))}
+    ${k("월 수입",f(c.inc),dd(c.inc,p&&p.inc))}
+    ${k("월 잉여현금",`<span class="${cls(c.surplus)}">${f(c.surplus)}</span>`,dd(c.surplus,p&&p.surplus))}
+    ${k("저축·투자율",(c.sr*100).toFixed(0)+"%",`<span class="mute">저축·투자 ${f(c.trs)} / 수입</span>`)}
+  </div>
+  <div class="two sec">
+    <div class="card"><h3>순자산 추이</h3>${line(all.map(x=>x.nw),M,"var(--c1)")}</div>
+    <div class="card"><h3>수입 vs 지출</h3>${bars([all.map(x=>x.inc),all.map(x=>x.fixed+x.vari)],M,["var(--c2)","var(--c5)"])}${leg(["수입","지출"],["var(--c2)","var(--c5)"])}</div>
+  </div>
+  <div class="card sec"><h3>${M[mi]} 지출 Top 5</h3><table>${top.map(([n,v])=>{const b=D.budget[n]||0;return `<tr><td>${n}</td><td>${f(v)}</td><td style="width:40%"><div class="meter"><i class="${b&&v>b?"over":""}" style="width:${Math.min(100,b?v/b*100:0)}%"></i></div></td><td class="${b&&v>b?"neg":"mute"}">${b?(v/b*100).toFixed(0)+"%":"-"}</td></tr>`}).join("")}</table><p class="note">막대 = 예산 대비 사용률 (빨강 = 초과)</p></div>`;
+},
+bs(){
+  const M=D.months, i=mi, j=Math.max(0,mi-1);
+  let rows="", tA=[0,0];
+  for(const [gn,items] of Object.entries(D.balance.groups)){
+    const a=sum(Object.values(at(items,j))), b=sum(Object.values(at(items,i)));
+    rows+=`<tr class="grp"><td>${gn}</td><td>${f(a)}</td><td>${f(b)}</td><td class="${cls(gn==="부채"?a-b:b-a)}">${sgn(b-a)}</td></tr>`;
+    for(const [n,arr] of Object.entries(items)) rows+=`<tr><td>&nbsp;&nbsp;${n}</td><td>${f(+arr[j]||0)}</td><td>${f(+arr[i]||0)}</td><td class="mute">${sgn((+arr[i]||0)-(+arr[j]||0))}</td></tr>`;
+  }
+  const c0=calc(j),c1=calc(i);
+  rows+=`<tr class="sum"><td>자산 총계</td><td>${f(c0.assets)}</td><td>${f(c1.assets)}</td><td class="${cls(c1.assets-c0.assets)}">${sgn(c1.assets-c0.assets)}</td></tr>`;
+  rows+=`<tr><td>부채 총계</td><td>${f(c0.debt)}</td><td>${f(c1.debt)}</td><td class="${cls(c0.debt-c1.debt)}">${sgn(c1.debt-c0.debt)}</td></tr>`;
+  rows+=`<tr class="sum"><td>순자산</td><td>${f(c0.nw)}</td><td>${f(c1.nw)}</td><td class="${cls(c1.nw-c0.nw)}">${sgn(c1.nw-c0.nw)}</td></tr>`;
+  const groups=Object.keys(D.balance.groups).filter(g=>g!=="부채"), cols=["var(--c1)","var(--c2)","var(--c3)","var(--c4)"];
+  const comp=groups.map((g,k)=>`<div style="flex:${c1.g[g]||0.0001};background:${cols[k%4]}" title="${g} ${f(c1.g[g])}"></div>`).join("");
+  return `<div class="card"><h3>Balance Sheet · 월말 잔액</h3><div class="scroll"><table><tr><th>계정</th><th>${M[j]}</th><th>${M[i]}</th><th>증감</th></tr>${rows}</table></div></div>
+  <div class="card sec"><h3>${M[i]} 자산 구성</h3><div style="display:flex;height:16px;border-radius:6px;overflow:hidden;gap:2px">${comp}</div>${leg(groups.map(g=>`${g} ${(c1.g[g]/c1.assets*100).toFixed(0)}%`),cols)}</div>`;
+},
+pl(){
+  const M=D.months, C=M.map((_,i)=>calc(i));
+  const h=`<tr><th>항목</th>${M.map(m=>`<th>${m}</th>`).join("")}<th>합계</th></tr>`;
+  const r=(n,vals,c="")=>`<tr class="${c}"><td>${n}</td>${vals.map(v=>`<td>${f(v)}</td>`).join("")}<td>${f(sum(vals))}</td></tr>`;
+  let t=h+`<tr class="grp"><td colspan="${M.length+2}">수입</td></tr>`;
+  for(const [n,a] of Object.entries(D.income)) t+=r("&nbsp;&nbsp;"+n,M.map((_,i)=>+a[i]||0));
+  t+=r("수입 합계",C.map(c=>c.inc),"sum");
+  t+=`<tr class="grp"><td colspan="${M.length+2}">고정지출</td></tr>`;
+  for(const n of Object.keys(D.expenses).filter(k=>D.fixed.includes(k))) t+=r("&nbsp;&nbsp;"+n,M.map((_,i)=>+D.expenses[n][i]||0));
+  t+=r("고정지출 합계",C.map(c=>c.fixed));
+  t+=`<tr class="grp"><td colspan="${M.length+2}">변동지출</td></tr>`;
+  for(const n of Object.keys(D.expenses).filter(k=>!D.fixed.includes(k))) t+=r("&nbsp;&nbsp;"+n,M.map((_,i)=>+D.expenses[n][i]||0));
+  t+=r("변동지출 합계",C.map(c=>c.vari));
+  t+=`<tr class="sum"><td>월 잉여현금</td>${C.map(c=>`<td class="${cls(c.surplus)}">${f(c.surplus)}</td>`).join("")}<td>${f(sum(C.map(c=>c.surplus)))}</td></tr>`;
+  return `<div class="card"><h3>월별 손익 (수입 − 고정지출 − 변동지출)</h3><div class="scroll"><table>${t}</table></div></div>`;
+},
+bud(){
+  const c=calc(mi), M=D.months;
+  const cats=Object.keys(D.expenses);
+  let tb=0,ta=0;
+  const rows=cats.map(n=>{const b=+D.budget[n]||0,a=c.ex[n]||0;tb+=b;ta+=a;const r=b?a/b:0;
+    return `<tr><td>${n}</td><td>${f(b)}</td><td>${f(a)}</td><td class="${cls(b-a)}">${sgn(b-a)}</td><td style="width:28%"><div class="meter"><i class="${a>b?"over":""}" style="width:${Math.min(100,r*100)}%"></i></div></td><td class="${a>b?"neg":"mute"}">${b?(r*100).toFixed(0)+"%":"-"}</td></tr>`}).join("");
+  const over=cats.filter(n=>(c.ex[n]||0)>(+D.budget[n]||0)).map(n=>`${n} (${sgn((c.ex[n]||0)-(+D.budget[n]||0))})`);
+  return `<div class="card"><h3>${M[mi]} 예산 vs 실적</h3><div class="scroll"><table><tr><th>카테고리</th><th>예산</th><th>실적</th><th>잔여</th><th></th><th>사용률</th></tr>${rows}
+  <tr class="sum"><td>합계</td><td>${f(tb)}</td><td>${f(ta)}</td><td class="${cls(tb-ta)}">${sgn(tb-ta)}</td><td></td><td>${tb?(ta/tb*100).toFixed(0)+"%":"-"}</td></tr></table></div>
+  <p class="note">${over.length?"초과 항목: "+over.join(", "):"예산 초과 항목 없음"}</p></div>`;
+},
+cf(){
+  const M=D.months, C=M.map((_,i)=>calc(i));
+  const trN=Object.keys(D.transfers);
+  const rows=M.map((m,i)=>{const c=C[i];const cashChg=i?c.g["현금성 자산"]-C[i-1].g["현금성 자산"]:null;const est=c.surplus-c.trs;
+    return `<tr><td>${m}</td><td>${f(c.surplus)}</td>${trN.map(n=>`<td>${f(c.tr[n])}</td>`).join("")}<td class="${cls(est)}">${f(est)}</td><td>${cashChg===null?"-":f(cashChg)}</td><td class="mute">${cashChg===null?"-":sgn(cashChg-est)}</td></tr>`}).join("");
+  const cols=["var(--c2)","var(--c4)","var(--c3)"];
+  return `<div class="card"><h3>잉여현금은 어디로 갔나</h3><div class="scroll"><table><tr><th>월</th><th>잉여현금</th>${trN.map(n=>`<th>${n}</th>`).join("")}<th>추정 현금증감</th><th>BS 현금성 변동</th><th>차이</th></tr>${rows}</table></div>
+  <p class="note">차이 = BS 현금성 자산 변동 − (잉여현금 − 저축·투자). 0에서 멀면 누락 거래나 카드 결제 시차를 확인하세요.</p></div>
+  <div class="card sec"><h3>잉여현금 배분</h3>${bars([C.map(c=>c.surplus),...trN.map(n=>C.map(c=>c.tr[n]))],M,["var(--c1)",...cols])}${leg(["잉여현금",...trN],["var(--c1)",...cols])}</div>`;
+}};
+
+function render(){
+  $("#mode").textContent=useMine?"내 데이터 (이 브라우저에만 저장)":"샘플 데이터";
+  $("#mode").className="pill "+(useMine?"mine":"sample");
+  $("#useSample").textContent=useMine?"샘플로 보기":(mine?"내 데이터로 보기":"샘플로 보기");
+  $("#useSample").style.display=mine?"":"none";
+  const s=$("#month"); s.innerHTML=D.months.map((m,i)=>`<option value="${i}" ${i===mi?"selected":""}>${m}</option>`).join("");
+  document.querySelectorAll("#tabs a").forEach(a=>a.classList.toggle("on",a.dataset.t===tab));
+  try{ $("#view").innerHTML=V[tab](); }catch(e){ $("#view").innerHTML=`<div class="card neg">데이터 형식 오류: ${e.message}</div>`; }
+}
+function validate(o){
+  for(const k of ["months","income","expenses","fixed","transfers","budget","balance"]) if(!(k in o)) throw new Error(`"${k}" 항목이 없습니다`);
+  if(!o.balance.groups) throw new Error('"balance.groups"가 없습니다');
+  return o;
+}
+function setData(o){ mine=validate(o); localStorage.setItem(KEY,JSON.stringify(mine)); useMine=true; D=mine; mi=D.months.length-1; render(); }
+
+$("#tabs").onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render();}};
+$("#month").onchange=e=>{mi=+e.target.value;render();};
+$("#useSample").onclick=()=>{useMine=!useMine;D=useMine?mine:SAMPLE;mi=D.months.length-1;render();};
+$("#edit").onclick=()=>{$("#json").value=JSON.stringify(mine||SAMPLE,null,2);$("#err").textContent="";$("#dlg").showModal();};
+$("#cancel").onclick=()=>$("#dlg").close();
+$("#reset").onclick=()=>{$("#json").value=JSON.stringify(SAMPLE,null,2);};
+$("#save").onclick=()=>{try{setData(JSON.parse($("#json").value));$("#dlg").close();}catch(e){$("#err").textContent=e.message;}};
+$("#export").onclick=()=>{const b=new Blob([JSON.stringify(D,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="my-balance-sheet.json";a.click();};
+$("#imp").onchange=e=>{const fl=e.target.files[0];if(!fl)return;fl.text().then(t=>{try{setData(JSON.parse(t));}catch(err){alert("불러오기 실패: "+err.message);}});e.target.value="";};
+render();
+</script>
+</body>
+</html>
